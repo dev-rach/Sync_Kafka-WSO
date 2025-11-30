@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS table_synced (
+  id INTEGER PRIMARY KEY,
+  name TEXT,
+  age INTEGER
+);

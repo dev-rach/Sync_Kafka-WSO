@@ -1,0 +1,14 @@
+{
+  "name": "mysql-source",
+  "config": {
+    "connector.class": "io.confluent.connect.jdbc.JdbcSourceConnector",
+    "tasks.max": "1",
+    "connection.url": "jdbc:mysql://mysql-source:3306/source_db",
+    "connection.user": "root",
+    "connection.password": "root",
+    "mode": "incrementing",
+    "incrementing.column.name": "id",
+    "topic.prefix": "mysql_",
+    "poll.interval.ms": "5000"
+  }
+}

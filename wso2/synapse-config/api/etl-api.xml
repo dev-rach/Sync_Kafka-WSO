@@ -1,0 +1,23 @@
+<api xmlns="http://ws.apache.org/ns/synapse" name="etlAPI">
+   <resource methods="POST" uri-template="/transform">
+      <inSequence>
+         <log level="full"/>
+         <payloadFactory media-type="json">
+            <format>
+              {"id":"$1","data":"$2"}
+            </format>
+            <args>
+              <arg evaluator="json" expression="$.id"/>
+              <arg evaluator="json" expression="$.data"/>
+            </args>
+         </payloadFactory>
+         <property name="messageType" value="application/json" scope="axis2"/>
+         <send>
+            <endpoint>
+               <address uri="http://kafka-connect:8083/topics/etl_output"/>
+            </endpoint>
+         </send>
+         <respond/>
+      </inSequence>
+  </resource>
+</api>

@@ -1,0 +1,104 @@
+services:
+  zookeeper:
+    image: zookeeper:3.8
+    container_name: kafka_sync-zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: kafka_sync-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"   # pour l’extérieur
+      - "29092:29092" # pour communication interne Docker
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: "zookeeper:2181"
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+
+  kafka-connect:
+    image: confluentinc/cp-kafka-connect:7.6.0
+    container_name: kafka_sync-kafka-connect
+    depends_on:
+      - kafka
+    ports:
+      - "8083:8083"
+    environment:
+      CONNECT_BOOTSTRAP_SERVERS: "kafka:29092"
+      CONNECT_REST_PORT: 8083
+      CONNECT_REST_ADVERTISED_HOST_NAME: "localhost"
+      CONNECT_GROUP_ID: "connect-cluster"
+      CONNECT_CONFIG_STORAGE_TOPIC: "connect-configs"
+      CONNECT_OFFSET_STORAGE_TOPIC: "connect-offsets"
+      CONNECT_STATUS_STORAGE_TOPIC: "connect-status"
+      CONNECT_KEY_CONVERTER: "org.apache.kafka.connect.json.JsonConverter"
+      CONNECT_VALUE_CONVERTER: "org.apache.kafka.connect.json.JsonConverter"
+      CONNECT_INTERNAL_KEY_CONVERTER: "org.apache.kafka.connect.json.JsonConverter"
+      CONNECT_INTERNAL_VALUE_CONVERTER: "org.apache.kafka.connect.json.JsonConverter"
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_PLUGIN_PATH: "/usr/share/java,/kafka-connect-jars"
+    volumes:
+      - ./kafka-connect-jars:/kafka-connect-jars
+
+  mysql-source:
+    image: mysql:8.0
+    container_name: mysql_source
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: source_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./mysql/init:/docker-entrypoint-initdb.d
+
+  postgres-source:
+    image: postgres:15
+    container_name: postgres_source
+    environment:
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: source_pg
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./postgres/source_init:/docker-entrypoint-initdb.d
+
+  postgres-target:
+    image: postgres:15
+    container_name: postgres_target
+    environment:
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: target_pg
+    ports:
+      - "5434:5432"
+    volumes:
+      - ./postgres/target_init:/docker-entrypoint-initdb.d
+
+  wso2-mi:
+    image: wso2/wso2mi:4.2.0
+    container_name: wso2_mi
+    ports:
+      - "8290:8290"
+      - "8253:8253"
+    volumes:
+      - ./wso2:/home/wso2carbon/wso2mi/repository/deployment/server
+
+  netdata:
+    image: netdata/netdata:stable
+    container_name: netdata
+    ports:
+      - "19999:19999"
+    cap_add:
+      - SYS_PTRACE
+    security_opt:
+      - apparmor:unconfined

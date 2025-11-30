@@ -1,0 +1,16 @@
+{
+  "name": "postgres-target",
+  "config": {
+    "connector.class": "io.confluent.connect.jdbc.JdbcSinkConnector",
+    "tasks.max": "1",
+    "connection.url": "jdbc:postgresql://postgres-target:5432/target_pg",
+    "connection.user": "postgres",
+    "connection.password": "root",
+    "topics": "csv_topic,mysql_table,pg_table",
+    "auto.create": "true",
+    "auto.evolve": "true",
+    "insert.mode": "upsert",
+    "pk.mode": "record_value",
+    "pk.fields": "id"
+  }
+}
